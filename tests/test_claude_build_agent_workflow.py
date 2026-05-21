@@ -40,6 +40,14 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
         self.assertIn('env_file.write(f"DESIGN_ISSUE_BODY<<{delimiter}\\n")', self.workflow)
         self.assertIn('env_file.write(f"\\n{delimiter}\\n")', self.workflow)
 
+    def test_runs_agentic_governance_snapshot_before_claude_execution(self):
+        self.assertIn('Run agentic governance snapshot', self.workflow)
+        self.assertIn('python3 src/agentic_integration.py \\', self.workflow)
+        self.assertIn('--ci \\', self.workflow)
+        self.assertIn('--developer-id "claude-build-agent-workflow" \\', self.workflow)
+        self.assertIn('--request-file /tmp/agentic_ci_request.json \\', self.workflow)
+        self.assertIn('--output /tmp/agentic_ci_result.json', self.workflow)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

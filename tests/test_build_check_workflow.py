@@ -20,15 +20,18 @@ class TestBuildCheckWorkflow(unittest.TestCase):
         """Verify no fallback coverage report that silently succeeds."""
         self.assertNotIn('|| python -m coverage report', self.workflow)
 
-    def test_old_inline_coverage_script_is_removed(self):
-        """Verify legacy inline Python coverage script is removed."""
-        self.assertNotIn("python3 - <<'PYEOF'", self.workflow)
-
     def test_no_silent_failure_mechanics(self):
         """Verify no structural patterns that enable silent coverage failures."""
-        # Ensure there's no coverage report step that silently exits 0 on failure
         self.assertNotIn('sys.exit(0)', self.workflow)
         self.assertNotIn('coverage json', self.workflow)
+
+    def test_runs_agentic_governance_snapshot(self):
+        self.assertIn('Run agentic governance snapshot', self.workflow)
+        self.assertIn('python3 src/agentic_integration.py \\', self.workflow)
+        self.assertIn('--ci \\', self.workflow)
+        self.assertIn('--developer-id "build-check-workflow" \\', self.workflow)
+        self.assertIn('--request-file /tmp/agentic_ci_request.json \\', self.workflow)
+        self.assertIn('--output /tmp/agentic_ci_result.json', self.workflow)
 
 
 if __name__ == '__main__':

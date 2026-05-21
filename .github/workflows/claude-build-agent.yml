@@ -67,6 +67,34 @@ jobs:
               env_file.write(f"\n{delimiter}\n")
           PYEOF
 
+      - name: Run agentic governance snapshot
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          request = {
+              "type": "build",
+              "component": "claude-build-agent-workflow",
+              "description": f"Issue #{os.environ.get('ISSUE_NUMBER', '')}: {os.environ.get('ISSUE_TITLE', '')}".strip(),
+              "security_score": 5,
+              "complexity": 4,
+              "cost_budget": 25.0,
+              "files_changed": []
+          }
+          with open('/tmp/agentic_ci_request.json', 'w', encoding='utf-8') as request_file:
+              json.dump(request, request_file)
+          PYEOF
+          python3 src/agentic_integration.py \
+            --ci \
+            --request-type build \
+            --repository "${{ github.repository }}" \
+            --developer-id "claude-build-agent-workflow" \
+            --request-file /tmp/agentic_ci_request.json \
+            --output /tmp/agentic_ci_result.json
+
       - name: Run Claude Build Agent
         uses: anthropics/claude-code-action@beta
         with:

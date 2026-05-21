@@ -13,7 +13,7 @@ import time
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from agentic_integration import AdaptiveAIEngineeringGovernanceSystem
+from agentic_integration import AdaptiveAIEngineeringGovernanceSystem, run_ci_intelligence_layer
 
 
 class TestAgenticIntegrationAPI(unittest.TestCase):
@@ -370,6 +370,37 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
         for item in recommendations:
             self.assertNotIn("\n", item["action"])
             self.assertNotIn("\t", item["action"])
+
+    def test_ci_intelligence_layer_returns_pr_friendly_snapshot(self):
+        """CI invocation should return compact governance details for workflow surfacing."""
+        request = {
+            "type": "build",
+            "component": "workflow-test",
+            "description": "Run agentic snapshot for CI",
+            "security_score": 4,
+            "complexity": 3,
+            "cost_budget": 20.0,
+            "files_changed": []
+        }
+        output_path = os.path.join(os.path.dirname(__file__), "tmp_agentic_ci_result.json")
+        try:
+            payload = run_ci_intelligence_layer(
+                request_type="build",
+                repository=self.test_repository,
+                change_request=request,
+                developer_id="ci_test",
+                output_path=output_path
+            )
+            self.assertIn("ci_summary", payload)
+            summary = payload["ci_summary"]
+            self.assertIn("selected_agent", summary)
+            self.assertIn("risk_score", summary)
+            self.assertIn("cost_optimization_applied", summary)
+            self.assertIn("actionable_recommendations", payload)
+            self.assertTrue(os.path.exists(output_path))
+        finally:
+            if os.path.exists(output_path):
+                os.remove(output_path)
 
     def _validate_api_response_structure(self, result):
         """Helper to validate standard API response structure"""

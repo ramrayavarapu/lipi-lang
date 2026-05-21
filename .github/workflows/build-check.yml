@@ -34,10 +34,13 @@ jobs:
           python3 - <<'PYEOF'
           import json
           import os
+          pr_number = os.environ.get('PR_NUMBER', '').strip()
+          pr_title = os.environ.get('PR_TITLE', '').strip()
+          description = f"PR #{pr_number}: {pr_title}".strip() if (pr_number or pr_title) else "PR request"
           request = {
               "type": "build",
               "component": "build-check-workflow",
-              "description": f"PR #{os.environ.get('PR_NUMBER', '')}: {os.environ.get('PR_TITLE', '')}".strip(),
+              "description": description,
               "security_score": 5,
               "complexity": 4,
               "cost_budget": 25.0,

@@ -13,7 +13,7 @@ import time
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from agentic_integration import AdaptiveAIEngineeringGovernanceSystem, run_ci_intelligence_layer
+from agentic_integration import AdaptiveAIEngineeringGovernanceSystem, run_ci_intelligence_layer, main
 
 
 class TestAgenticIntegrationAPI(unittest.TestCase):
@@ -401,6 +401,24 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
         finally:
             if os.path.exists(output_path):
                 os.remove(output_path)
+
+    def test_ci_main_returns_error_for_missing_request_file(self):
+        """CLI should return non-zero status for missing request files."""
+        exit_code = main([
+            "--ci",
+            "--request-file",
+            "/tmp/does-not-exist-agentic-request.json"
+        ])
+        self.assertEqual(exit_code, 1)
+
+    def test_ci_main_returns_error_for_invalid_inline_json(self):
+        """CLI should return non-zero status for malformed inline JSON."""
+        exit_code = main([
+            "--ci",
+            "--request-json",
+            '{"type": "build"'
+        ])
+        self.assertEqual(exit_code, 1)
 
     def _validate_api_response_structure(self, result):
         """Helper to validate standard API response structure"""

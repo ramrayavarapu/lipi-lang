@@ -20,6 +20,7 @@ import json
 import time
 import os
 import argparse
+import sys
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
 
@@ -682,10 +683,10 @@ def run_ci_intelligence_layer(request_type: str,
     governance = result.get("governance_decision", {})
     cognitive = result.get("cognitive_summary", {})
     ci_summary = {
-        "selected_agent": governance.get("selected_agent"),
+        "selected_agent": governance.get("selected_agent") or "unknown",
         "risk_score": governance.get("risk_assessment", {}).get("overall_risk_score"),
         "confidence_score": governance.get("confidence_score"),
-        "merge_recommendation": cognitive.get("recommended_merge_action"),
+        "merge_recommendation": cognitive.get("recommended_merge_action") or "No recommendation available",
         "cost_optimization_applied": bool(result.get("cost_optimization"))
     }
     payload = {
@@ -700,13 +701,20 @@ def run_ci_intelligence_layer(request_type: str,
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
-        with open(summary_path, "a", encoding="utf-8") as summary_file:
-            summary_file.write("### 🤖 Agentic Governance Snapshot\n")
-            summary_file.write(f"- Selected agent: `{ci_summary['selected_agent']}`\n")
-            summary_file.write(f"- Risk score: `{ci_summary['risk_score']}`\n")
-            summary_file.write(f"- Confidence: `{ci_summary['confidence_score']}`\n")
-            summary_file.write(f"- Cost optimization: `{ci_summary['cost_optimization_applied']}`\n")
-            summary_file.write(f"- Merge recommendation: {ci_summary['merge_recommendation']}\n")
+        try:
+            def _value_or_default(value: Any, default: str = "unknown") -> Any:
+                return value if value is not None else default
+
+            with open(summary_path, "a", encoding="utf-8") as summary_file:
+                summary_file.write("### 🤖 Agentic Governance Snapshot\n")
+                summary_file.write(f"- Selected agent: `{ci_summary['selected_agent']}`\n")
+                summary_file.write(f"- Risk score: `{_value_or_default(ci_summary['risk_score'])}`\n")
+                summary_file.write(f"- Confidence: `{_value_or_default(ci_summary['confidence_score'])}`\n")
+                summary_file.write(f"- Cost optimization: `{ci_summary['cost_optimization_applied']}`\n")
+                summary_file.write(f"- Merge recommendation: {ci_summary['merge_recommendation']}\n")
+        except OSError:
+            # Step-summary publishing should not fail the core CI governance signal.
+            pass
 
     return payload
 
@@ -789,21 +797,33 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     if args.ci:
-        if args.request_file:
-            with open(args.request_file, "r", encoding="utf-8") as request_file:
-                request_payload = json.load(request_file)
-        elif args.request_json:
-            request_payload = json.loads(args.request_json)
-        else:
-            request_payload = {
-                "type": args.request_type,
-                "component": "ci-workflow",
-                "description": "CI governance snapshot",
-                "security_score": 5,
-                "complexity": 5,
-                "cost_budget": 25.0,
-                "files_changed": []
-            }
+        try:
+            if args.request_file:
+                with open(args.request_file, "r", encoding="utf-8") as request_file:
+                    request_payload = json.load(request_file)
+            elif args.request_json:
+                request_payload = json.loads(args.request_json)
+            else:
+                request_payload = {
+                    "type": args.request_type,
+                    "component": "ci-workflow",
+                    "description": "CI governance snapshot",
+                    "security_score": 5,
+                    "complexity": 5,
+                    "cost_budget": 25.0,
+                    "files_changed": []
+                }
+        except FileNotFoundError:
+            print(f"Error: request file not found: {args.request_file}", file=sys.stderr)
+            return 1
+        except json.JSONDecodeError as error:
+            error_source = args.request_file if args.request_file else "request-json"
+            print(f"Error: invalid JSON in {error_source}: {error}", file=sys.stderr)
+            return 1
+        except OSError as error:
+            error_source = args.request_file if args.request_file else "request input"
+            print(f"Error: unable to read {error_source}: {error}", file=sys.stderr)
+            return 1
         payload = run_ci_intelligence_layer(
             request_type=args.request_type,
             repository=args.repository,

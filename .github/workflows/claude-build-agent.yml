@@ -75,10 +75,13 @@ jobs:
           python3 - <<'PYEOF'
           import json
           import os
+          issue_number = os.environ.get('ISSUE_NUMBER', '').strip()
+          issue_title = os.environ.get('ISSUE_TITLE', '').strip()
+          description = f"Issue #{issue_number}: {issue_title}".strip() if (issue_number or issue_title) else "Issue request"
           request = {
               "type": "build",
               "component": "claude-build-agent-workflow",
-              "description": f"Issue #{os.environ.get('ISSUE_NUMBER', '')}: {os.environ.get('ISSUE_TITLE', '')}".strip(),
+              "description": description,
               "security_score": 5,
               "complexity": 4,
               "cost_budget": 25.0,

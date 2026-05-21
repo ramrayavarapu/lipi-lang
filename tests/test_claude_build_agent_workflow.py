@@ -5,6 +5,7 @@ from pathlib import Path
 WORKFLOW_PATH = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'claude-build-agent.yml'
 DESIGN_BODY_LIMIT = 4000
 TRUNCATED_TAG = '\n\n[truncated]'
+CLAUDE_CODE_ACTION_SHA = 'de8e0b9c42c6cb58e904c857f164aa072244c1ac'
 
 
 class TestClaudeBuildAgentWorkflow(unittest.TestCase):
@@ -50,7 +51,7 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
 
     def test_claude_action_is_pinned_to_commit_sha(self):
         self.assertIn(
-            'uses: anthropics/claude-code-action@de8e0b9c42c6cb58e904c857f164aa072244c1ac',
+            f'uses: anthropics/claude-code-action@{CLAUDE_CODE_ACTION_SHA}',
             self.workflow,
         )
         self.assertNotIn('uses: anthropics/claude-code-action@beta', self.workflow)

@@ -26,7 +26,7 @@ class TestDesignAgentWorkflow(unittest.TestCase):
     def test_design_agent_skips_filtered_pull_requests(self):
         self.assertIn('- name: Evaluate PR filters', self.workflow)
         self.assertIn('/^Auto-fix:/i.test(title)', self.workflow)
-        self.assertIn('/\\bcloses\\s+#(\\d+)\\b/ig', self.workflow)
+        self.assertIn('/\\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\\s+#(\\d+)\\b/ig', self.workflow)
         self.assertIn("labels.includes('design')", self.workflow)
         self.assertIn("core.setOutput('skip_design', 'true')", self.workflow)
         self.assertIn("if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'", self.workflow)

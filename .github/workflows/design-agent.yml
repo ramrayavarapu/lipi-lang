@@ -66,8 +66,12 @@ jobs:
               return;
             }
 
-            const closesMatches = [...body.matchAll(/\bcloses\s+#(\d+)\b/ig)];
-            const issueNumbers = [...new Set(closesMatches.map((match) => Number(match[1])))];
+            const closesMatches = [...body.matchAll(/\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/ig)];
+            const issueNumbers = [...new Set(
+              closesMatches
+                .map((match) => Number(match[2]))
+                .filter((issueNumber) => !Number.isNaN(issueNumber))
+            )];
 
             for (const issueNumber of issueNumbers) {
               try {

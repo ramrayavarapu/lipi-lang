@@ -48,6 +48,13 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
         self.assertIn('--request-file /tmp/agentic_ci_request.json \\', self.workflow)
         self.assertIn('--output /tmp/agentic_ci_result.json', self.workflow)
 
+    def test_claude_action_is_pinned_to_commit_sha(self):
+        self.assertIn(
+            'uses: anthropics/claude-code-action@de8e0b9c42c6cb58e904c857f164aa072244c1ac',
+            self.workflow,
+        )
+        self.assertNotIn('uses: anthropics/claude-code-action@beta', self.workflow)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

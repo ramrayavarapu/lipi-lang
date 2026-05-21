@@ -45,8 +45,7 @@ jobs:
     - name: Check for Python security issues with bandit
       run: |
         pip install bandit
-        bandit -r src/lipi.py -f txt || true
-      continue-on-error: true
+        bandit -r src/lipi.py -f txt -ll
 
     - name: Check code quality with pylint
       run: |
@@ -68,7 +67,7 @@ jobs:
         path: ./
         base: main
         head: HEAD
-      continue-on-error: true
+        extra_args: --results=verified --fail
 
     - name: Check for suspicious patterns
       run: |

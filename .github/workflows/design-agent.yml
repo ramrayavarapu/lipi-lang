@@ -59,6 +59,7 @@ jobs:
             const pr = context.payload.pull_request;
             const title = pr?.title || '';
             const body = pr?.body || '';
+            const closingKeywordRegex = /\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/ig;
 
             if (/^Auto-fix:/i.test(title)) {
               core.info('Skipping design generation: PR title starts with "Auto-fix:".');
@@ -66,12 +67,8 @@ jobs:
               return;
             }
 
-            const closesMatches = [...body.matchAll(/\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/ig)];
-            const issueNumbers = [...new Set(
-              closesMatches
-                .map((match) => Number(match[2]))
-                .filter((issueNumber) => !Number.isNaN(issueNumber))
-            )];
+            const closesMatches = [...body.matchAll(closingKeywordRegex)];
+            const issueNumbers = [...new Set(closesMatches.map((match) => Number(match[2])))];
 
             for (const issueNumber of issueNumbers) {
               try {

@@ -5,6 +5,7 @@ from pathlib import Path
 
 WORKFLOW_PATH = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'security-tests.yml'
 BANDIT_TARGET_PATH = r'src/lipi\.py'
+BANDIT_STEP_NAME = 'Check for Python security issues with bandit'
 TRUFFLEHOG_STEP_NAME = 'Scan for secrets and credentials'
 
 
@@ -15,6 +16,13 @@ class TestSecurityTestsWorkflow(unittest.TestCase):
     def test_bandit_uses_medium_severity_threshold_and_fails(self):
         self.assertRegex(self.workflow, rf'bandit -r {BANDIT_TARGET_PATH} -f txt -ll')
         self.assertNotRegex(self.workflow, rf'bandit -r {BANDIT_TARGET_PATH} -f txt\s*(?:\|\||;)\s*true')
+        match = re.search(
+            rf'- name: {BANDIT_STEP_NAME}\n(?P<block>(?:\s{{6,}}.*\n)+)',
+            self.workflow,
+        )
+        self.assertIsNotNone(match)
+        bandit_block = match.group('block')
+        self.assertNotIn('continue-on-error: true', bandit_block)
 
     def test_trufflehog_fails_only_on_verified_results(self):
         self.assertIn('uses: trufflesecurity/trufflehog@', self.workflow)

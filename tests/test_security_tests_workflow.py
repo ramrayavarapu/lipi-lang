@@ -24,6 +24,9 @@ class TestSecurityTestsWorkflow(unittest.TestCase):
         bandit_block = match.group('block')
         self.assertNotIn('continue-on-error: true', bandit_block)
 
+    def test_malicious_code_scan_uses_full_checkout_for_trufflehog(self):
+        self.assertIn('fetch-depth: 0', self.workflow)
+
     def test_trufflehog_fails_only_on_verified_results(self):
         self.assertIn('uses: trufflesecurity/trufflehog@', self.workflow)
         self.assertIn('extra_args: --results=verified', self.workflow)

@@ -247,14 +247,34 @@ class TestSecurityVulnerabilities(unittest.TestCase):
     def test_http_get_rejects_non_http_scheme(self):
         """Ensure HTTP helper rejects non-http(s) schemes"""
         env = {}
-        with self.assertRaises(Exception):
+        with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get("file:///etc/passwd")', env)
 
     def test_http_post_rejects_non_http_scheme(self):
         """Ensure HTTP helper rejects non-http(s) schemes"""
         env = {}
-        with self.assertRaises(Exception):
+        with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_post("ftp://example.com", "{}")', env)
+
+    def test_http_get_rejects_localhost_and_private_hosts(self):
+        """Ensure HTTP helper blocks local/private network URLs"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://localhost:8080/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://127.0.0.1/test")', env)
+
+    def test_http_get_rejects_credentials(self):
+        """Ensure HTTP helper blocks credentialed URLs"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://user:pass@example.com")', env)
+
+    def test_http_get_rejects_whitespace(self):
+        """Ensure HTTP helper blocks malformed URLs with whitespace"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get(" https://example.com")', env)
 
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""

@@ -40,6 +40,7 @@ Supported in v0.5:
 import sys
 import os
 import importlib
+import ipaddress
 import sqlite3
 import urllib.request
 import urllib.parse
@@ -184,10 +185,32 @@ def validate_http_url(url):
     """Allow only http/https URLs for HTTP helpers."""
     if not isinstance(url, str):
         raise LipiException("HTTP URL must be a string")
+    if url != url.strip() or any(ch.isspace() for ch in url):
+        raise LipiException("HTTP URL contains invalid whitespace")
 
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+    if parsed.scheme not in ('http', 'https') or not parsed.hostname:
         raise LipiException("Only http:// and https:// URLs are allowed")
+    if parsed.username or parsed.password:
+        raise LipiException("HTTP URL must not include credentials")
+
+    hostname = parsed.hostname.lower().rstrip('.')
+    if hostname in ('localhost', 'localhost.localdomain'):
+        raise LipiException("Localhost URLs are not allowed")
+
+    try:
+        host_ip = ipaddress.ip_address(hostname)
+        if (
+            host_ip.is_private
+            or host_ip.is_loopback
+            or host_ip.is_link_local
+            or host_ip.is_multicast
+            or host_ip.is_reserved
+            or host_ip.is_unspecified
+        ):
+            raise LipiException("Private or local network URLs are not allowed")
+    except ValueError:
+        pass
 
     return url
 

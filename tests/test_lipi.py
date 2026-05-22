@@ -244,6 +244,18 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         with self.assertRaises(Exception):
             lipi.eval_lipi_expr('x.__class__', env)
 
+    def test_http_get_rejects_non_http_scheme(self):
+        """Ensure HTTP helper rejects non-http(s) schemes"""
+        env = {}
+        with self.assertRaises(Exception):
+            lipi.eval_lipi_expr('http_get("file:///etc/passwd")', env)
+
+    def test_http_post_rejects_non_http_scheme(self):
+        """Ensure HTTP helper rejects non-http(s) schemes"""
+        env = {}
+        with self.assertRaises(Exception):
+            lipi.eval_lipi_expr('http_post("ftp://example.com", "{}")', env)
+
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""
         env = {}

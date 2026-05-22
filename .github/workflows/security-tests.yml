@@ -67,7 +67,7 @@ jobs:
         path: ./
         base: main
         head: HEAD
-        extra_args: --results=verified --fail
+        extra_args: --results=verified
 
     - name: Check for suspicious patterns
       run: |

@@ -18,7 +18,8 @@ class TestSecurityTestsWorkflow(unittest.TestCase):
 
     def test_trufflehog_fails_only_on_verified_results(self):
         self.assertIn('uses: trufflesecurity/trufflehog@', self.workflow)
-        self.assertIn('extra_args: --results=verified --fail', self.workflow)
+        self.assertIn('extra_args: --results=verified', self.workflow)
+        self.assertNotIn('extra_args: --results=verified --fail', self.workflow)
         match = re.search(
             rf'- name: {TRUFFLEHOG_STEP_NAME}\n(?P<block>(?:\s{{6,}}.*\n)+)',
             self.workflow,

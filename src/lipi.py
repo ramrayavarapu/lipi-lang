@@ -180,6 +180,18 @@ class LipiReturnValue(Exception):
         super().__init__()
 
 
+def validate_http_url(url):
+    """Allow only http/https URLs for HTTP helpers."""
+    if not isinstance(url, str):
+        raise LipiException("HTTP URL must be a string")
+
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+        raise LipiException("Only http:// and https:// URLs are allowed")
+
+    return url
+
+
 # ---------------------------
 # v3.0: Module Import System
 # ---------------------------
@@ -602,9 +614,9 @@ def eval_lipi_expr(expr, env):
     if expr.startswith('http_get(') or expr.startswith('http_పొందు('):
         start = len('http_get(') if expr.startswith('http_get(') else len('http_పొందు(')
         arg_expr = expr[start:-1]
-        url = eval_lipi_expr(arg_expr, env)
+        url = validate_http_url(eval_lipi_expr(arg_expr, env))
         try:
-            with urllib.request.urlopen(url) as response:
+            with urllib.request.urlopen(url) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP GET error: {e}")
@@ -616,7 +628,7 @@ def eval_lipi_expr(expr, env):
         args = split_arguments(args_expr)
         if len(args) != 2:
             raise LipiException("http_post requires 2 arguments: url and data")
-        url = eval_lipi_expr(args[0], env)
+        url = validate_http_url(eval_lipi_expr(args[0], env))
         data = eval_lipi_expr(args[1], env)
         try:
             # Convert dict to JSON if needed
@@ -624,7 +636,7 @@ def eval_lipi_expr(expr, env):
                 data = json.dumps(data)
             data_bytes = data.encode('utf-8')
             req = urllib.request.Request(url, data=data_bytes, headers={'Content-Type': 'application/json'})
-            with urllib.request.urlopen(req) as response:
+            with urllib.request.urlopen(req) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP POST error: {e}")

@@ -198,6 +198,8 @@ def validate_http_url(url):
         raise LipiException("HTTP URL must not include credentials")
 
     hostname = parsed.hostname.lower().rstrip('.')
+    if not hostname:
+        raise LipiException("HTTP URL must include a valid hostname")
     if hostname in ('localhost', 'localhost.localdomain'):
         raise LipiException("Localhost URLs are not allowed")
 

@@ -263,6 +263,12 @@ class TestSecurityVulnerabilities(unittest.TestCase):
             lipi.eval_lipi_expr('http_get("http://localhost:8080/test")', env)
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get("http://127.0.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://10.0.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://172.16.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://192.168.1.1/test")', env)
 
     def test_http_get_rejects_credentials(self):
         """Ensure HTTP helper blocks credentialed URLs"""
@@ -275,6 +281,10 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         env = {}
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get(" https://example.com")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://example.com ")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://exam ple.com")', env)
 
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""

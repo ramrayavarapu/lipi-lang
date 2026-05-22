@@ -39,6 +39,7 @@ Supported in v0.5:
 
 import sys
 import os
+import re
 import importlib
 import ipaddress
 import sqlite3
@@ -185,12 +186,14 @@ def validate_http_url(url):
     """Allow only http/https URLs for HTTP helpers."""
     if not isinstance(url, str):
         raise LipiException("HTTP URL must be a string")
-    if url != url.strip() or any(ch.isspace() for ch in url):
+    if re.search(r'\s', url):
         raise LipiException("HTTP URL contains invalid whitespace")
 
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme not in ('http', 'https') or not parsed.hostname:
+    if parsed.scheme not in ('http', 'https'):
         raise LipiException("Only http:// and https:// URLs are allowed")
+    if not parsed.hostname:
+        raise LipiException("HTTP URL must include a hostname")
     if parsed.username or parsed.password:
         raise LipiException("HTTP URL must not include credentials")
 

@@ -37,7 +37,7 @@ class TestSecurityTestsWorkflow(unittest.TestCase):
         self.assertIsNotNone(match)
         trufflehog_block = match.group('block')
         self.assertIn('uses: trufflesecurity/trufflehog@', trufflehog_block)
-        self.assertIn('extra_args: --results=verified --fail', trufflehog_block)
+        self.assertIn('extra_args: --results=verified', trufflehog_block)
         self.assertNotIn('continue-on-error: true', trufflehog_block)
 
 

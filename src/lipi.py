@@ -650,7 +650,8 @@ def eval_lipi_expr(expr, env):
         arg_expr = expr[start:-1]
         url = validate_http_url(eval_lipi_expr(arg_expr, env))
         try:
-            with urllib.request.urlopen(url) as response:  # nosec B310
+            opener = urllib.request.build_opener(_NoHttpRedirect())
+            with opener.open(url, timeout=10) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP GET error: {e}")

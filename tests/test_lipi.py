@@ -310,6 +310,20 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get("https://example.com' + "\r" + '")', env)
 
+    def test_http_get_uses_no_redirect_opener_and_timeout(self):
+        """Ensure HTTP GET disables redirects and uses a request timeout"""
+        env = {}
+        mock_opener = MagicMock()
+        mock_opener.open.return_value.__enter__.return_value.read.return_value = b"ok"
+
+        with patch("lipi.urllib.request.build_opener", return_value=mock_opener) as build_opener:
+            result = lipi.eval_lipi_expr('http_get("https://example.com")', env)
+
+        self.assertEqual(result, "ok")
+        build_opener.assert_called_once()
+        self.assertIsInstance(build_opener.call_args.args[0], lipi._NoHttpRedirect)
+        mock_opener.open.assert_called_once_with("https://example.com", timeout=10)
+
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""
         env = {}

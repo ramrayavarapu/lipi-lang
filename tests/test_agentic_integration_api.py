@@ -384,8 +384,8 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
             "cost_budget": 20.0,
             "files_changed": []
         }
-        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
-            output_path = tmp.name
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp_output:
+            output_path = tmp_output.name
         try:
             payload = run_ci_intelligence_layer(
                 request_type="build",

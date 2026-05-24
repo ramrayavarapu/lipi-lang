@@ -5,6 +5,10 @@ from pathlib import Path
 WORKFLOW_PATH = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'claude-build-agent.yml'
 DESIGN_BODY_LIMIT = 4000
 TRUNCATED_TAG = '\n\n[truncated]'
+CLAUDE_CODE_ACTION_SHA = 'de8e0b9c42c6cb58e904c857f164aa072244c1ac'
+assert len(CLAUDE_CODE_ACTION_SHA) == 40 and all(c in '0123456789abcdef' for c in CLAUDE_CODE_ACTION_SHA), (
+    'CLAUDE_CODE_ACTION_SHA must be a full 40-char lowercase git commit SHA'
+)
 
 
 class TestClaudeBuildAgentWorkflow(unittest.TestCase):
@@ -47,6 +51,18 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
         self.assertIn('--developer-id "claude-build-agent-workflow" \\', self.workflow)
         self.assertIn('--request-file /tmp/agentic_ci_request.json \\', self.workflow)
         self.assertIn('--output /tmp/agentic_ci_result.json', self.workflow)
+
+    def test_claude_action_is_pinned_to_commit_sha(self):
+        self.assertRegex(
+            self.workflow,
+            r'uses: anthropics/claude-code-action@[0-9a-f]{40}',
+            'anthropics/claude-code-action must be pinned to a full commit SHA',
+        )
+        self.assertNotRegex(
+            self.workflow,
+            r'uses:\s*anthropics/claude-code-action@(?![0-9a-f]{40}\b)\S+',
+            'anthropics/claude-code-action must not use mutable refs like tags or branches',
+        )
 
 
 if __name__ == '__main__':

@@ -10,6 +10,7 @@ import os
 import json
 import time
 import tempfile
+from unittest.mock import patch
 
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
@@ -421,6 +422,27 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
             '{"type": "build"'
         ])
         self.assertEqual(exit_code, 1)
+
+    @patch("agentic_integration.run_ci_intelligence_layer")
+    def test_ci_main_uses_request_payload_type_for_ci_request(self, mock_run_ci):
+        """CI CLI should prefer request payload type to avoid internal type mismatches."""
+        mock_run_ci.return_value = {"ci_summary": {}}
+        exit_code = main([
+            "--ci",
+            "--request-json",
+            json.dumps({
+                "type": "review",
+                "component": "ci-workflow",
+                "description": "CI governance snapshot",
+                "security_score": 5,
+                "complexity": 5,
+                "cost_budget": 25.0,
+                "files_changed": []
+            })
+        ])
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(mock_run_ci.call_args.kwargs["request_type"], "review")
 
     def _validate_api_response_structure(self, result):
         """Helper to validate standard API response structure"""

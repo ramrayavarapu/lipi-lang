@@ -831,9 +831,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Error: unable to read {error_source}: {error}", file=sys.stderr)
             return 1
 
+        request_type = args.request_type
+        payload_request_type = request_payload.get("type") if isinstance(request_payload, dict) else None
+        if isinstance(payload_request_type, str) and payload_request_type.strip():
+            request_type = payload_request_type
+
         try:
             payload = run_ci_intelligence_layer(
-                request_type=args.request_type,
+                request_type=request_type,
                 repository=args.repository,
                 change_request=request_payload,
                 developer_id=args.developer_id,

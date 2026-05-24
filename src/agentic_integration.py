@@ -829,15 +829,24 @@ def main(argv: Optional[List[str]] = None) -> int:
             error_source = args.request_file if args.request_file else "request input"
             print(f"Error: unable to read {error_source}: {error}", file=sys.stderr)
             return 1
-        payload = run_ci_intelligence_layer(
-            request_type=args.request_type,
-            repository=args.repository,
-            change_request=request_payload,
-            developer_id=args.developer_id,
-            output_path=args.output
-        )
-        print(json.dumps(payload, indent=2))
-        return 0
+
+        try:
+            payload = run_ci_intelligence_layer(
+                request_type=args.request_type,
+                repository=args.repository,
+                change_request=request_payload,
+                developer_id=args.developer_id,
+                output_path=args.output
+            )
+            print(json.dumps(payload, indent=2))
+            return 0
+        except OSError as error:
+            error_target = args.output if args.output else "CI output"
+            print(f"Error: unable to write {error_target}: {error}", file=sys.stderr)
+            return 1
+        except Exception as error:
+            print(f"Error: CI execution failed: {error}", file=sys.stderr)
+            return 1
 
     _run_demo()
     return 0

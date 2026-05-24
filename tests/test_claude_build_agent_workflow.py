@@ -58,6 +58,11 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
             r'uses: anthropics/claude-code-action@[0-9a-f]{40}',
             'anthropics/claude-code-action must be pinned to a full commit SHA',
         )
+        self.assertNotRegex(
+            self.workflow,
+            r'uses:\s*anthropics/claude-code-action@(?![0-9a-f]{40}\b)\S+',
+            'anthropics/claude-code-action must not use mutable refs like tags or branches',
+        )
 
 
 if __name__ == '__main__':

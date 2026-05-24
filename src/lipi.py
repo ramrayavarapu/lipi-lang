@@ -44,6 +44,7 @@ import importlib
 import ipaddress
 import sqlite3
 import urllib.request
+import urllib.error
 import urllib.parse
 import json
 
@@ -180,6 +181,12 @@ class LipiReturnValue(Exception):
     def __init__(self, value):
         self.value = value
         super().__init__()
+
+
+class _NoHttpRedirect(urllib.request.HTTPRedirectHandler):
+    """Block HTTP redirects for SSRF-safe HTTP helpers."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(newurl, code, msg, headers, fp)
 
 
 def validate_http_url(url):
@@ -664,7 +671,8 @@ def eval_lipi_expr(expr, env):
                 data = json.dumps(data)
             data_bytes = data.encode('utf-8')
             req = urllib.request.Request(url, data=data_bytes, headers={'Content-Type': 'application/json'})
-            with urllib.request.urlopen(req) as response:  # nosec B310
+            opener = urllib.request.build_opener(_NoHttpRedirect())
+            with opener.open(req, timeout=10) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP POST error: {e}")

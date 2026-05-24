@@ -6,6 +6,7 @@ Includes functional tests and security vulnerability checks
 """
 
 import unittest
+from unittest.mock import MagicMock, patch
 import sys
 import os
 import tempfile
@@ -255,6 +256,23 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         env = {}
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_post("ftp://example.com", "{}")', env)
+
+    def test_http_post_disables_redirects_and_sets_timeout(self):
+        """Ensure HTTP POST helper blocks redirects and uses an explicit timeout"""
+        env = {}
+        opener = MagicMock()
+        response = MagicMock()
+        response.read.return_value = b"ok"
+        opener.open.return_value.__enter__.return_value = response
+
+        with patch.object(lipi.urllib.request, 'build_opener', return_value=opener) as mock_build_opener:
+            result = lipi.eval_lipi_expr('http_post("https://example.com", "{}")', env)
+
+        self.assertEqual(result, "ok")
+        mock_build_opener.assert_called_once()
+        self.assertIsInstance(mock_build_opener.call_args.args[0], lipi._NoHttpRedirect)
+        opener.open.assert_called_once()
+        self.assertEqual(opener.open.call_args.kwargs.get('timeout'), 10)
 
     def test_http_get_rejects_localhost_and_private_hosts(self):
         """Ensure HTTP helper blocks local/private network URLs"""

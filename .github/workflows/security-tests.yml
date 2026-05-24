@@ -45,8 +45,7 @@ jobs:
     - name: Check for Python security issues with bandit
       run: |
         pip install bandit
-        bandit -r src/lipi.py -f txt || true
-      continue-on-error: true
+        bandit -r src/lipi.py -f txt -ll
 
     - name: Check code quality with pylint
       run: |
@@ -61,6 +60,8 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      with:
+        fetch-depth: 0
 
     - name: Scan for secrets and credentials
       uses: trufflesecurity/trufflehog@37b77001d0174ebec2fcca2bd83ff83a6d45a3ab # v3.95.3
@@ -68,7 +69,7 @@ jobs:
         path: ./
         base: main
         head: HEAD
-      continue-on-error: true
+        extra_args: --results=verified
 
     - name: Check for suspicious patterns
       run: |
@@ -124,14 +125,17 @@ jobs:
       run: |
         echo "Checking that src/lipi.py has minimal dependencies..."
 
-        # src/lipi.py should only import standard library modules (v3.0)
+        # src/lipi.py should only import standard library modules (v3.0+)
         # sys: System functions
         # os: File path operations for module system (v3.0)
+        # re: Regular expression for URL validation
         # importlib: Python library access feature
+        # ipaddress: Private/local IP detection for HTTP URL validation
+        # socket: DNS resolution for hostname safety checks in URL validation
         # sqlite3: Database connectivity
-        # urllib.request, urllib.parse: HTTP/API support
+        # urllib.request, urllib.error, urllib.parse: HTTP/API support
         # json: JSON data handling
-        allowed_imports="sys|os|importlib|sqlite3|urllib\.request|urllib\.parse|json"
+        allowed_imports="sys|os|re|importlib|ipaddress|socket|sqlite3|urllib\.request|urllib\.error|urllib\.parse|json"
         imports=$(grep "^import " src/lipi.py | grep -v -E "import ($allowed_imports)" || true)
 
         if [ ! -z "$imports" ]; then

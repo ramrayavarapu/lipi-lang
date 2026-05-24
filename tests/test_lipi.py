@@ -6,6 +6,7 @@ Includes functional tests and security vulnerability checks
 """
 
 import unittest
+from unittest.mock import MagicMock, patch
 import sys
 import os
 import tempfile
@@ -243,6 +244,97 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         env = {"x": "test"}
         with self.assertRaises(Exception):
             lipi.eval_lipi_expr('x.__class__', env)
+
+    def test_http_get_rejects_non_http_scheme(self):
+        """Ensure HTTP helper rejects non-http(s) schemes"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("file:///etc/passwd")', env)
+
+    def test_http_post_rejects_non_http_scheme(self):
+        """Ensure HTTP helper rejects non-http(s) schemes"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_post("ftp://example.com", "{}")', env)
+
+    def test_http_post_disables_redirects_and_sets_timeout(self):
+        """Ensure HTTP POST helper blocks redirects and uses an explicit timeout"""
+        env = {}
+        opener = MagicMock()
+        response = MagicMock()
+        response.read.return_value = b"ok"
+        opener.open.return_value.__enter__.return_value = response
+
+        with patch.object(lipi.urllib.request, 'build_opener', return_value=opener) as mock_build_opener:
+            result = lipi.eval_lipi_expr('http_post("https://example.com", "{}")', env)
+
+        self.assertEqual(result, "ok")
+        mock_build_opener.assert_called_once()
+        redirect_handler = mock_build_opener.call_args.args[0]
+        with self.assertRaises(lipi.LipiException):
+            redirect_handler.redirect_request(None, None, 302, "Found", {}, "http://127.0.0.1/")
+        opener.open.assert_called_once()
+        self.assertEqual(opener.open.call_args.kwargs.get('timeout'), 10)
+
+    def test_http_get_rejects_localhost_and_private_hosts(self):
+        """Ensure HTTP helper blocks local/private network URLs"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://localhost:8080/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://127.0.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://10.0.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://172.16.0.1/test")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://192.168.1.1/test")', env)
+
+    def test_http_get_rejects_hostname_resolving_to_private_host(self):
+        """Ensure HTTP helper blocks hostnames resolving to private/local IPs"""
+        env = {}
+        fake_dns_response = [
+            (2, 1, 6, '', ('127.0.0.1', 80)),
+        ]
+        with patch('lipi.socket.getaddrinfo', return_value=fake_dns_response):
+            with self.assertRaises(lipi.LipiException):
+                lipi.eval_lipi_expr('http_get("http://example.com/test")', env)
+
+    def test_http_get_rejects_credentials(self):
+        """Ensure HTTP helper blocks credentialed URLs"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("http://user:pass@example.com")', env)
+
+    def test_http_get_rejects_whitespace(self):
+        """Ensure HTTP helper blocks malformed URLs with whitespace"""
+        env = {}
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get(" https://example.com")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://example.com ")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://exam ple.com")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\t" + '")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\n" + '")', env)
+        with self.assertRaises(lipi.LipiException):
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\r" + '")', env)
+
+    def test_http_get_uses_no_redirect_opener_and_timeout(self):
+        """Ensure HTTP GET disables redirects and uses a request timeout"""
+        env = {}
+        mock_opener = MagicMock()
+        mock_opener.open.return_value.__enter__.return_value.read.return_value = b"ok"
+
+        with patch("lipi.urllib.request.build_opener", return_value=mock_opener) as build_opener:
+            result = lipi.eval_lipi_expr('http_get("https://example.com")', env)
+
+        self.assertEqual(result, "ok")
+        build_opener.assert_called_once()
+        self.assertIsInstance(build_opener.call_args.args[0], lipi._NoHttpRedirect)
+        mock_opener.open.assert_called_once_with("https://example.com", timeout=10)
 
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""

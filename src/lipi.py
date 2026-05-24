@@ -39,7 +39,10 @@ Supported in v0.5:
 
 import sys
 import os
+import re
 import importlib
+import ipaddress
+import socket
 import sqlite3
 import urllib.request
 import urllib.parse
@@ -178,6 +181,63 @@ class LipiReturnValue(Exception):
     def __init__(self, value):
         self.value = value
         super().__init__()
+
+
+class _NoHttpRedirect(urllib.request.HTTPRedirectHandler):
+    """Block HTTP redirects for SSRF-safe HTTP helpers."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise LipiException(f"HTTP redirect blocked: {newurl}")
+
+
+def validate_http_url(url):
+    """Allow only http/https URLs for HTTP helpers."""
+    if not isinstance(url, str):
+        raise LipiException("HTTP URL must be a string")
+    if re.search(r'\s', url) or '\\' in url:
+        raise LipiException("HTTP URL contains invalid whitespace")
+
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ('http', 'https'):
+        raise LipiException("Only http:// and https:// URLs are allowed")
+    if not parsed.hostname:
+        raise LipiException("HTTP URL must include a hostname")
+    if parsed.username or parsed.password:
+        raise LipiException("HTTP URL must not include credentials")
+
+    hostname = parsed.hostname.lower().rstrip('.')
+    if not hostname:
+        raise LipiException("HTTP URL must include a valid hostname")
+    if hostname in ('localhost', 'localhost.localdomain'):
+        raise LipiException("Localhost URLs are not allowed")
+
+    def is_private_or_local(host_ip):
+        return (
+            host_ip.is_private
+            or host_ip.is_loopback
+            or host_ip.is_link_local
+            or host_ip.is_multicast
+            or host_ip.is_reserved
+            or host_ip.is_unspecified
+        )
+
+    try:
+        host_ip = ipaddress.ip_address(hostname)
+        if is_private_or_local(host_ip):
+            raise LipiException("Private or local network URLs are not allowed")
+    except ValueError:
+        try:
+            for _, _, _, _, sockaddr in socket.getaddrinfo(hostname, None):
+                resolved_host = sockaddr[0].split('%', 1)[0]
+                try:
+                    resolved_ip = ipaddress.ip_address(resolved_host)
+                except ValueError:
+                    continue
+                if is_private_or_local(resolved_ip):
+                    raise LipiException("Private or local network URLs are not allowed")
+        except socket.gaierror:
+            pass
+
+    return url
 
 
 # ---------------------------
@@ -602,9 +662,10 @@ def eval_lipi_expr(expr, env):
     if expr.startswith('http_get(') or expr.startswith('http_పొందు('):
         start = len('http_get(') if expr.startswith('http_get(') else len('http_పొందు(')
         arg_expr = expr[start:-1]
-        url = eval_lipi_expr(arg_expr, env)
+        url = validate_http_url(eval_lipi_expr(arg_expr, env))
         try:
-            with urllib.request.urlopen(url) as response:
+            opener = urllib.request.build_opener(_NoHttpRedirect())
+            with opener.open(url, timeout=10) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP GET error: {e}")
@@ -616,7 +677,7 @@ def eval_lipi_expr(expr, env):
         args = split_arguments(args_expr)
         if len(args) != 2:
             raise LipiException("http_post requires 2 arguments: url and data")
-        url = eval_lipi_expr(args[0], env)
+        url = validate_http_url(eval_lipi_expr(args[0], env))
         data = eval_lipi_expr(args[1], env)
         try:
             # Convert dict to JSON if needed
@@ -624,7 +685,8 @@ def eval_lipi_expr(expr, env):
                 data = json.dumps(data)
             data_bytes = data.encode('utf-8')
             req = urllib.request.Request(url, data=data_bytes, headers={'Content-Type': 'application/json'})
-            with urllib.request.urlopen(req) as response:
+            opener = urllib.request.build_opener(_NoHttpRedirect())
+            with opener.open(req, timeout=10) as response:  # nosec B310
                 return response.read().decode('utf-8')
         except Exception as e:
             raise LipiException(f"HTTP POST error: {e}")

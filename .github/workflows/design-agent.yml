@@ -50,6 +50,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+
       - name: Evaluate PR filters
         id: pr_filter
         if: github.event_name == 'pull_request'
@@ -89,11 +94,6 @@ jobs:
             }
 
             core.setOutput('skip_design', 'false');
-
-      - name: Checkout
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
 
       - name: Generate Design Proposal with ChatGPT
         if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'

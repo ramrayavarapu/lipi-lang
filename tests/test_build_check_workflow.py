@@ -27,6 +27,7 @@ class TestBuildCheckWorkflow(unittest.TestCase):
 
     def test_runs_agentic_governance_snapshot(self):
         self.assertIn('Run agentic governance snapshot', self.workflow)
+        self.assertIn('continue-on-error: true', self.workflow)
         self.assertIn('python3 src/agentic_integration.py \\', self.workflow)
         self.assertIn('--ci \\', self.workflow)
         self.assertIn('--developer-id "build-check-workflow" \\', self.workflow)

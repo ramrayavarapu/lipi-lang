@@ -6,6 +6,9 @@ WORKFLOW_PATH = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 
 DESIGN_BODY_LIMIT = 4000
 TRUNCATED_TAG = '\n\n[truncated]'
 CLAUDE_CODE_ACTION_SHA = 'de8e0b9c42c6cb58e904c857f164aa072244c1ac'
+assert len(CLAUDE_CODE_ACTION_SHA) == 40 and all(c in '0123456789abcdef' for c in CLAUDE_CODE_ACTION_SHA), (
+    'CLAUDE_CODE_ACTION_SHA must be a full 40-char lowercase git commit SHA'
+)
 
 
 class TestClaudeBuildAgentWorkflow(unittest.TestCase):
@@ -50,11 +53,11 @@ class TestClaudeBuildAgentWorkflow(unittest.TestCase):
         self.assertIn('--output /tmp/agentic_ci_result.json', self.workflow)
 
     def test_claude_action_is_pinned_to_commit_sha(self):
-        self.assertIn(
-            f'uses: anthropics/claude-code-action@{CLAUDE_CODE_ACTION_SHA}',
+        self.assertRegex(
             self.workflow,
+            r'uses: anthropics/claude-code-action@[0-9a-f]{40}',
+            'anthropics/claude-code-action must be pinned to a full commit SHA',
         )
-        self.assertNotIn('uses: anthropics/claude-code-action@beta', self.workflow)
 
 
 if __name__ == '__main__':

@@ -193,7 +193,7 @@ def validate_http_url(url):
     """Allow only http/https URLs for HTTP helpers."""
     if not isinstance(url, str):
         raise LipiException("HTTP URL must be a string")
-    if re.search(r'\s', url):
+    if re.search(r'\s', url) or '\\' in url:
         raise LipiException("HTTP URL contains invalid whitespace")
 
     parsed = urllib.parse.urlparse(url)

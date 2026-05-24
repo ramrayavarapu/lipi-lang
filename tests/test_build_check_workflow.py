@@ -3,7 +3,6 @@ from pathlib import Path
 
 
 WORKFLOW_PATH = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'build-check.yml'
-COVERAGE_THRESHOLD = 70
 
 
 class TestBuildCheckWorkflow(unittest.TestCase):
@@ -12,7 +11,7 @@ class TestBuildCheckWorkflow(unittest.TestCase):
 
     def test_coverage_threshold_is_enforced(self):
         self.assertIn(
-            f'python -m coverage report --fail-under={COVERAGE_THRESHOLD} --include="src/*"',
+            'python -m coverage report --fail-under=70 --include="src/*"',
             self.workflow,
         )
         self.assertNotIn('|| python -m coverage report', self.workflow)

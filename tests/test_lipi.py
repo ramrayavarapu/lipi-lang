@@ -286,11 +286,11 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get("https://exam ple.com")', env)
         with self.assertRaises(lipi.LipiException):
-            lipi.eval_lipi_expr('http_get("https://example.com\\t")', env)
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\t" + '")', env)
         with self.assertRaises(lipi.LipiException):
-            lipi.eval_lipi_expr('http_get("https://example.com\\n")', env)
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\n" + '")', env)
         with self.assertRaises(lipi.LipiException):
-            lipi.eval_lipi_expr('http_get("https://example.com\\r")', env)
+            lipi.eval_lipi_expr('http_get("https://example.com' + "\r" + '")', env)
 
     def test_denial_of_service_protection(self):
         """Test protection against DoS via large numbers"""

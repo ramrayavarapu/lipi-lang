@@ -21,6 +21,7 @@ import time
 import os
 import argparse
 import sys
+import traceback
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
 
@@ -845,7 +846,6 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Error: unable to write {error_target}: {error}", file=sys.stderr)
             return 1
         except Exception as error:
-            import traceback
             traceback.print_exc()
             print(f"Error: CI execution failed: {error}", file=sys.stderr)
             return 1

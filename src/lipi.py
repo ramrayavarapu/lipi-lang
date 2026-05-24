@@ -44,7 +44,6 @@ import importlib
 import ipaddress
 import sqlite3
 import urllib.request
-import urllib.error
 import urllib.parse
 import json
 
@@ -186,7 +185,7 @@ class LipiReturnValue(Exception):
 class _NoHttpRedirect(urllib.request.HTTPRedirectHandler):
     """Block HTTP redirects for SSRF-safe HTTP helpers."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise urllib.error.HTTPError(newurl, code, msg, headers, fp)
+        raise LipiException(f"HTTP redirect blocked: {newurl}")
 
 
 def validate_http_url(url):

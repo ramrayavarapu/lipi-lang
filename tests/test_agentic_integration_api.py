@@ -9,11 +9,12 @@ import sys
 import os
 import json
 import time
+import tempfile
 
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from agentic_integration import AdaptiveAIEngineeringGovernanceSystem
+from agentic_integration import AdaptiveAIEngineeringGovernanceSystem, run_ci_intelligence_layer, main
 
 
 class TestAgenticIntegrationAPI(unittest.TestCase):
@@ -370,6 +371,56 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
         for item in recommendations:
             self.assertNotIn("\n", item["action"])
             self.assertNotIn("\t", item["action"])
+
+    def test_ci_intelligence_layer_returns_pr_friendly_snapshot(self):
+        """CI invocation should return compact governance details for workflow surfacing."""
+        request = {
+            "type": "build",
+            "component": "workflow-test",
+            "description": "Run agentic snapshot for CI",
+            "security_score": 4,
+            "complexity": 3,
+            "cost_budget": 20.0,
+            "files_changed": []
+        }
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            output_path = tmp.name
+        try:
+            payload = run_ci_intelligence_layer(
+                request_type="build",
+                repository=self.test_repository,
+                change_request=request,
+                developer_id="ci_test",
+                output_path=output_path
+            )
+            self.assertIn("ci_summary", payload)
+            summary = payload["ci_summary"]
+            self.assertIn("selected_agent", summary)
+            self.assertIn("risk_score", summary)
+            self.assertIn("cost_optimization_applied", summary)
+            self.assertIn("actionable_recommendations", payload)
+            self.assertTrue(os.path.exists(output_path))
+        finally:
+            if os.path.exists(output_path):
+                os.remove(output_path)
+
+    def test_ci_main_returns_error_for_missing_request_file(self):
+        """CLI should return non-zero status for missing request files."""
+        exit_code = main([
+            "--ci",
+            "--request-file",
+            "/tmp/does-not-exist-agentic-request.json"
+        ])
+        self.assertEqual(exit_code, 1)
+
+    def test_ci_main_returns_error_for_invalid_inline_json(self):
+        """CLI should return non-zero status for malformed inline JSON."""
+        exit_code = main([
+            "--ci",
+            "--request-json",
+            '{"type": "build"'
+        ])
+        self.assertEqual(exit_code, 1)
 
     def _validate_api_response_structure(self, result):
         """Helper to validate standard API response structure"""

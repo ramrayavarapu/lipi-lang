@@ -19,6 +19,9 @@ Integration Points:
 import json
 import time
 import os
+import argparse
+import sys
+import traceback
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
 
@@ -664,15 +667,72 @@ def enhance_lipi_lang_with_agentic_governance():
     return agentic_system
 
 
-if __name__ == "__main__":
-    # Example usage: Enhance lipi-lang with agentic governance
+def run_ci_intelligence_layer(request_type: str,
+                              repository: str,
+                              change_request: Dict[str, Any],
+                              developer_id: str = "ci-workflow",
+                              output_path: Optional[str] = None) -> Dict[str, Any]:
+    """Run a lightweight CI invocation and return a PR-friendly intelligence summary."""
+    system = AdaptiveAIEngineeringGovernanceSystem(verbose=False)
+    result = system.process_engineering_request(
+        request_type=request_type,
+        repository=repository,
+        change_request=change_request,
+        developer_id=developer_id
+    )
+
+    governance = result.get("governance_decision", {})
+    cognitive = result.get("cognitive_summary", {})
+    ci_summary = {
+        "selected_agent": governance.get("selected_agent") or "unknown",
+        "risk_score": governance.get("risk_assessment", {}).get("overall_risk_score"),
+        "confidence_score": governance.get("confidence_score"),
+        "merge_recommendation": cognitive.get("recommended_merge_action") or "No recommendation available",
+        "cost_optimization_applied": bool(result.get("cost_optimization"))
+    }
+    payload = {
+        "ci_summary": ci_summary,
+        "execution_plan": result.get("execution_plan", {}),
+        "actionable_recommendations": result.get("actionable_recommendations", [])
+    }
+
+    if output_path:
+        try:
+            with open(output_path, "w", encoding="utf-8") as output_file:
+                json.dump(payload, output_file, indent=2)
+        except OSError as exc:
+            raise OSError(
+                f"Failed to write CI intelligence output to '{output_path}': {exc}"
+            ) from exc
+
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        try:
+            def _value_or_default(value: Any, default: str = "unknown") -> Any:
+                return value if value is not None else default
+
+            with open(summary_path, "a", encoding="utf-8") as summary_file:
+                summary_file.write("### 🤖 Agentic Governance Snapshot\n")
+                summary_file.write(f"- Selected agent: `{ci_summary['selected_agent']}`\n")
+                summary_file.write(f"- Risk score: `{_value_or_default(ci_summary['risk_score'])}`\n")
+                summary_file.write(f"- Confidence: `{_value_or_default(ci_summary['confidence_score'])}`\n")
+                summary_file.write(f"- Cost optimization: `{ci_summary['cost_optimization_applied']}`\n")
+                summary_file.write(f"- Merge recommendation: {ci_summary['merge_recommendation']}\n")
+        except OSError:
+            # Step-summary publishing should not fail the core CI governance signal.
+            pass
+
+    return payload
+
+
+def _run_demo() -> None:
+    """Run local demonstration of full integration behavior."""
     system = enhance_lipi_lang_with_agentic_governance()
-    
+
     print("\n" + "=" * 70)
     print("🚀 DEMONSTRATION: Processing Engineering Request")
     print("=" * 70)
-    
-    # Example engineering request
+
     sample_request = {
         "type": "build",
         "component": "lipi-interpreter",
@@ -692,40 +752,107 @@ if __name__ == "__main__":
         },
         "requirement_source": "design_issue_64"
     }
-    
-    # Process the request
+
     result = system.process_engineering_request(
         request_type="build",
         repository="lipi-lang",
         change_request=sample_request,
         developer_id="claude_build_agent"
     )
-    
+
     print(f"\n📋 Governance Decision:")
     print(f"   Selected Agent: {result['governance_decision']['selected_agent']}")
     print(f"   Risk Level: {result['governance_decision']['risk_assessment']['overall_risk_score']}/10")
     print(f"   Confidence: {result['governance_decision']['confidence_score']:.1f}")
     print(f"   Human Attention: {len(result['cognitive_summary']['attention_required_areas'])} areas")
     print(f"   Merge Recommendation: {result['cognitive_summary']['recommended_merge_action']}")
-    
+
     print(f"\n💡 Cognitive Summary for Human:")
     print(f"   Risk Hotspots: {result['cognitive_summary']['risk_hotspots']}")
     print(f"   Architecture Impact: {result['cognitive_summary']['architectural_impact']}")
     print(f"   Unusual Patterns: {result['cognitive_summary']['unusual_patterns']}")
-    
+
     print(f"\n📊 Enterprise Dashboard:")
     dashboard = system.generate_enterprise_dashboard()
-    
+
     print(f"   Value Delivered:")
     for metric, value in dashboard['value_metrics'].items():
         print(f"     • {metric.replace('_', ' ').title()}: {value}")
-    
+
     print(f"\n   System Status: {dashboard['system_status']}")
     print(f"   Intelligence Layers: {len([k for k, v in dashboard['intelligence_status'].items() if '✅' in v])} active")
-    
+
     print("\n🎯 TRANSFORMATION COMPLETE")
     print("   lipi-lang is now an Adaptive AI Engineering Governance System")
     print("   • Defensible through organizational memory and learning")
-    print("   • Measurable through comprehensive ROI metrics") 
+    print("   • Measurable through comprehensive ROI metrics")
     print("   • Enterprise-operational through compliance automation")
     print("   • Difficult to replicate through deep intelligence integration")
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """Module entrypoint with a CI mode for workflow invocation."""
+    parser = argparse.ArgumentParser(description="Adaptive AI Engineering Governance System")
+    parser.add_argument("--ci", action="store_true", help="Run lightweight CI intelligence snapshot")
+    parser.add_argument("--request-type", default="build")
+    parser.add_argument("--repository", default="lipi-lang")
+    parser.add_argument("--developer-id", default="ci-workflow")
+    parser.add_argument("--request-json", help="Inline JSON string for change request")
+    parser.add_argument("--request-file", help="Path to JSON file for change request")
+    parser.add_argument("--output", help="Optional output JSON file")
+    args = parser.parse_args(argv)
+
+    if args.ci:
+        try:
+            if args.request_file:
+                with open(args.request_file, "r", encoding="utf-8") as request_file:
+                    request_payload = json.load(request_file)
+            elif args.request_json:
+                request_payload = json.loads(args.request_json)
+            else:
+                request_payload = {
+                    "type": args.request_type,
+                    "component": "ci-workflow",
+                    "description": "CI governance snapshot",
+                    "security_score": 5,
+                    "complexity": 5,
+                    "cost_budget": 25.0,
+                    "files_changed": []
+                }
+        except FileNotFoundError:
+            print(f"Error: request file not found: {args.request_file}", file=sys.stderr)
+            return 1
+        except json.JSONDecodeError as error:
+            error_source = args.request_file if args.request_file else "request-json"
+            print(f"Error: invalid JSON in {error_source}: {error}", file=sys.stderr)
+            return 1
+        except OSError as error:
+            error_source = args.request_file if args.request_file else "request input"
+            print(f"Error: unable to read {error_source}: {error}", file=sys.stderr)
+            return 1
+
+        try:
+            payload = run_ci_intelligence_layer(
+                request_type=args.request_type,
+                repository=args.repository,
+                change_request=request_payload,
+                developer_id=args.developer_id,
+                output_path=args.output
+            )
+            print(json.dumps(payload, indent=2))
+            return 0
+        except OSError as error:
+            error_target = args.output if args.output else "CI output"
+            print(f"Error: unable to write {error_target}: {error}", file=sys.stderr)
+            return 1
+        except Exception as error:
+            traceback.print_exc()
+            print(f"Error: CI execution failed: {error}", file=sys.stderr)
+            return 1
+
+    _run_demo()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

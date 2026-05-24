@@ -128,13 +128,14 @@ jobs:
         # src/lipi.py should only import standard library modules (v3.0+)
         # sys: System functions
         # os: File path operations for module system (v3.0)
-        # re: Regex for URL validation
+        # re: Regular expression for URL validation
         # importlib: Python library access feature
         # ipaddress: Private/local IP detection for HTTP URL validation
+        # socket: DNS resolution for hostname safety checks in URL validation
         # sqlite3: Database connectivity
-        # urllib.request, urllib.parse: HTTP/API support
+        # urllib.request, urllib.error, urllib.parse: HTTP/API support
         # json: JSON data handling
-        allowed_imports="sys|os|re|importlib|ipaddress|sqlite3|urllib\.request|urllib\.parse|json"
+        allowed_imports="sys|os|re|importlib|ipaddress|socket|sqlite3|urllib\.request|urllib\.error|urllib\.parse|json"
         imports=$(grep "^import " src/lipi.py | grep -v -E "import ($allowed_imports)" || true)
 
         if [ ! -z "$imports" ]; then

@@ -75,7 +75,7 @@ jobs:
             const closesMatches = [...body.matchAll(closingKeywordRegex)];
             const issueNumbers = [...new Set(closesMatches.map((match) => Number(match[2])))];
 
-            for (const issueNumber of issueNumbers) {
+            for (const issueNumber of issueNumbers.slice(0, 10)) {
               try {
                 const issue = await github.rest.issues.get({
                   owner: context.repo.owner,

@@ -29,7 +29,13 @@ class TestDesignAgentWorkflow(unittest.TestCase):
         self.assertIn('/\\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\\s+#(\\d+)\\b/ig', self.workflow)
         self.assertIn("labels.includes('design')", self.workflow)
         self.assertIn("core.setOutput('skip_design', 'true')", self.workflow)
-        self.assertIn("if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'", self.workflow)
+        self.assertEqual(
+            self.workflow.count(
+                "if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'"
+            ),
+            2,
+            "Both 'Generate Design Proposal' and 'Publish Design Proposal' must have the skip guard",
+        )
 
 
 if __name__ == '__main__':

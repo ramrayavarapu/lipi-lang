@@ -55,7 +55,48 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
 
+      - name: Evaluate PR filters
+        id: pr_filter
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const title = pr?.title || '';
+            const body = pr?.body || '';
+            const closingKeywordRegex = /\b(close|closes|closed|fix|fixes|fixed|resolve|resolves|resolved)\s+#(\d+)\b/ig;
+
+            if (/^Auto-fix:/i.test(title)) {
+              core.info('Skipping design generation: PR title starts with "Auto-fix:".');
+              core.setOutput('skip_design', 'true');
+              return;
+            }
+
+            const closesMatches = [...body.matchAll(closingKeywordRegex)];
+            const issueNumbers = [...new Set(closesMatches.map((match) => Number(match[2])))];
+
+            for (const issueNumber of issueNumbers.slice(0, 10)) {
+              try {
+                const issue = await github.rest.issues.get({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: issueNumber
+                });
+                const labels = (issue.data.labels || []).map((label) => typeof label === 'string' ? label : label.name);
+                if (labels.includes('design')) {
+                  core.info(`Skipping design generation: PR closes design issue #${issueNumber}.`);
+                  core.setOutput('skip_design', 'true');
+                  return;
+                }
+              } catch (error) {
+                core.warning(`Could not fetch issue #${issueNumber}: ${error.message}`);
+              }
+            }
+
+            core.setOutput('skip_design', 'false');
+
       - name: Generate Design Proposal with ChatGPT
+        if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
@@ -151,7 +192,8 @@ jobs:
           PYEOF
 
       - name: Publish Design Proposal
-        uses: actions/github-script@v8
+        if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           DESIGN_ASSIGNEE: ${{ vars.DESIGN_ASSIGNEE }}
         with:

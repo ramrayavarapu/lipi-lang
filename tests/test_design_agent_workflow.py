@@ -14,7 +14,10 @@ class TestDesignAgentWorkflow(unittest.TestCase):
             'uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8',
             self.workflow
         )
-        self.assertNotRegex(self.workflow, r'uses:\s*actions/github-script@v\d+')
+        self.assertNotRegex(
+            self.workflow,
+            r'uses:\s*actions/github-script@v\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.-]+)?\b',
+        )
 
     def test_design_agent_triggers_on_pull_request_open(self):
         self.assertIn('pull_request:', self.workflow)

@@ -274,6 +274,12 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         opener.open.assert_called_once()
         self.assertEqual(opener.open.call_args.kwargs.get('timeout'), 10)
 
+    def test_http_post_redirect_handler_blocks_redirects(self):
+        """Ensure redirect handler rejects redirected POST targets"""
+        handler = lipi._NoHttpRedirect()
+        with self.assertRaises(lipi.LipiException):
+            handler.redirect_request(None, None, 302, "Found", {}, "http://127.0.0.1/")
+
     def test_http_get_rejects_localhost_and_private_hosts(self):
         """Ensure HTTP helper blocks local/private network URLs"""
         env = {}

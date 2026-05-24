@@ -53,7 +53,7 @@ jobs:
       - name: Evaluate PR filters
         id: pr_filter
         if: github.event_name == 'pull_request'
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -193,7 +193,7 @@ jobs:
 
       - name: Publish Design Proposal
         if: github.event_name != 'pull_request' || steps.pr_filter.outputs.skip_design != 'true'
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           DESIGN_ASSIGNEE: ${{ vars.DESIGN_ASSIGNEE }}
         with:

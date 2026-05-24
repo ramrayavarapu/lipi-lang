@@ -10,7 +10,7 @@ class TestDesignAgentWorkflow(unittest.TestCase):
         self.workflow = WORKFLOW_PATH.read_text(encoding='utf-8')
 
     def test_design_agent_uses_github_script_v8(self):
-        self.assertIn('uses: actions/github-script@v8', self.workflow)
+        self.assertIn('uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8', self.workflow)
         self.assertNotIn('uses: actions/github-script@v7', self.workflow)
 
     def test_design_agent_triggers_on_pull_request_open(self):

@@ -9,6 +9,7 @@ import sys
 import os
 import json
 import time
+import tempfile
 
 # Add src to path
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
@@ -382,7 +383,6 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
             "cost_budget": 20.0,
             "files_changed": []
         }
-        import tempfile
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
             output_path = tmp.name
         try:

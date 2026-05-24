@@ -696,8 +696,13 @@ def run_ci_intelligence_layer(request_type: str,
     }
 
     if output_path:
-        with open(output_path, "w", encoding="utf-8") as output_file:
-            json.dump(payload, output_file, indent=2)
+        try:
+            with open(output_path, "w", encoding="utf-8") as output_file:
+                json.dump(payload, output_file, indent=2)
+        except OSError as exc:
+            raise SystemExit(
+                f"Failed to write CI intelligence output to '{output_path}': {exc}"
+            ) from exc
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:

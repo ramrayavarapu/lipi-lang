@@ -700,7 +700,7 @@ def run_ci_intelligence_layer(request_type: str,
             with open(output_path, "w", encoding="utf-8") as output_file:
                 json.dump(payload, output_file, indent=2)
         except OSError as exc:
-            raise SystemExit(
+            raise OSError(
                 f"Failed to write CI intelligence output to '{output_path}': {exc}"
             ) from exc
 
@@ -845,6 +845,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"Error: unable to write {error_target}: {error}", file=sys.stderr)
             return 1
         except Exception as error:
+            import traceback
+            traceback.print_exc()
             print(f"Error: CI execution failed: {error}", file=sys.stderr)
             return 1
 

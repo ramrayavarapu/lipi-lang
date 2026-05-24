@@ -382,7 +382,9 @@ class TestAgenticIntegrationAPI(unittest.TestCase):
             "cost_budget": 20.0,
             "files_changed": []
         }
-        output_path = os.path.join(os.path.dirname(__file__), "tmp_agentic_ci_result.json")
+        import tempfile
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
+            output_path = tmp.name
         try:
             payload = run_ci_intelligence_layer(
                 request_type="build",

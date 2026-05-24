@@ -265,8 +265,10 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         response.read.return_value = b"ok"
         opener.open.return_value.__enter__.return_value = response
 
-        with patch.object(lipi.urllib.request, 'build_opener', return_value=opener) as mock_build_opener:
-            result = lipi.eval_lipi_expr('http_post("https://example.com", "{}")', env)
+        public_dns = [(2, 1, 6, '', ('93.184.216.34', 0))]
+        with patch('lipi.socket.getaddrinfo', return_value=public_dns):
+            with patch.object(lipi.urllib.request, 'build_opener', return_value=opener) as mock_build_opener:
+                result = lipi.eval_lipi_expr('http_post("https://example.com", "{}")', env)
 
         self.assertEqual(result, "ok")
         mock_build_opener.assert_called_once()
@@ -328,8 +330,10 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         mock_opener = MagicMock()
         mock_opener.open.return_value.__enter__.return_value.read.return_value = b"ok"
 
-        with patch("lipi.urllib.request.build_opener", return_value=mock_opener) as build_opener:
-            result = lipi.eval_lipi_expr('http_get("https://example.com")', env)
+        public_dns = [(2, 1, 6, '', ('93.184.216.34', 0))]
+        with patch('lipi.socket.getaddrinfo', return_value=public_dns):
+            with patch("lipi.urllib.request.build_opener", return_value=mock_opener) as build_opener:
+                result = lipi.eval_lipi_expr('http_get("https://example.com")', env)
 
         self.assertEqual(result, "ok")
         build_opener.assert_called_once()

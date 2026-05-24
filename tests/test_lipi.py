@@ -294,6 +294,16 @@ class TestSecurityVulnerabilities(unittest.TestCase):
         with self.assertRaises(lipi.LipiException):
             lipi.eval_lipi_expr('http_get("http://192.168.1.1/test")', env)
 
+    def test_http_get_rejects_hostname_resolving_to_private_host(self):
+        """Ensure HTTP helper blocks hostnames resolving to private/local IPs"""
+        env = {}
+        fake_dns_response = [
+            (2, 1, 6, '', ('127.0.0.1', 80)),
+        ]
+        with patch('lipi.socket.getaddrinfo', return_value=fake_dns_response):
+            with self.assertRaises(lipi.LipiException):
+                lipi.eval_lipi_expr('http_get("http://example.com/test")', env)
+
     def test_http_get_rejects_credentials(self):
         """Ensure HTTP helper blocks credentialed URLs"""
         env = {}

@@ -42,6 +42,7 @@ import os
 import re
 import importlib
 import ipaddress
+import socket
 import sqlite3
 import urllib.request
 import urllib.parse
@@ -209,19 +210,32 @@ def validate_http_url(url):
     if hostname in ('localhost', 'localhost.localdomain'):
         raise LipiException("Localhost URLs are not allowed")
 
-    try:
-        host_ip = ipaddress.ip_address(hostname)
-        if (
+    def is_private_or_local(host_ip):
+        return (
             host_ip.is_private
             or host_ip.is_loopback
             or host_ip.is_link_local
             or host_ip.is_multicast
             or host_ip.is_reserved
             or host_ip.is_unspecified
-        ):
+        )
+
+    try:
+        host_ip = ipaddress.ip_address(hostname)
+        if is_private_or_local(host_ip):
             raise LipiException("Private or local network URLs are not allowed")
     except ValueError:
-        pass
+        try:
+            for _, _, _, _, sockaddr in socket.getaddrinfo(hostname, None):
+                resolved_host = sockaddr[0].split('%', 1)[0]
+                try:
+                    resolved_ip = ipaddress.ip_address(resolved_host)
+                except ValueError:
+                    continue
+                if is_private_or_local(resolved_ip):
+                    raise LipiException("Private or local network URLs are not allowed")
+        except socket.gaierror:
+            pass
 
     return url
 

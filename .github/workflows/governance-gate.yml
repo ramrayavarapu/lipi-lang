@@ -1,0 +1,49 @@
+name: Governance Gate
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, review_requested]
+  pull_request_review:
+    types: [submitted]
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - name: Checkout Agentic Engineering Framework
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: ramrayavarapu/agentic-engineering-framework
+          ref: cb4e9df469209476dad4bc84bbba57620b8230f5   # pinned commit -- update when you upgrade
+          token: ${{ secrets.PAT }}
+          path: .aef
+
+      - id: approvals
+        uses: ./.aef/.github/actions/pr-approval-count
+        with:
+          pull-number: ${{ github.event.pull_request.number }}
+          # No github-token override -- the PR being queried belongs to
+          # THIS repo (not the framework repo), so the default
+          # ${{ github.token }} already has the read access needed.
+
+      - id: linked-issue
+        uses: ./.aef/.github/actions/pr-linked-issue
+        with:
+          pull-number: ${{ github.event.pull_request.number }}
+
+      - id: dor
+        if: steps.linked-issue.outputs.issue-number != ''
+        uses: ./.aef/.github/actions/dor-check
+        with:
+          content: ${{ steps.linked-issue.outputs.issue-body }}
+          fail-on-violation: 'false'
+
+      - id: gate
+        uses: ./.aef/.github/actions/governance-gate
+        with:
+          approvals: ${{ steps.approvals.outputs.approvals }}
+          dor-passed: ${{ steps.dor.outputs.passed || 'false' }}
+          labels: ${{ toJSON(github.event.pull_request.labels.*.name) }}

@@ -1,0 +1,35 @@
+name: DoR Check
+on:
+  issues:
+    types: [opened, edited]
+
+jobs:
+  dor:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write   # dor-check itself only needs `read`; `write` is for the addLabels step below
+    steps:
+      - name: Checkout Agentic Engineering Framework
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          repository: ramrayavarapu/agentic-engineering-framework
+          ref: cb4e9df469209476dad4bc84bbba57620b8230f5   # pinned commit -- update when you upgrade
+          token: ${{ secrets.PAT }}
+          path: .aef
+
+      - id: dor
+        uses: ./.aef/.github/actions/dor-check
+        with:
+          content: ${{ github.event.issue.body }}
+          fail-on-violation: 'false'
+
+      - name: Label issue by DoR result
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const passed = '${{ steps.dor.outputs.passed }}' === 'true';
+            await github.rest.issues.addLabels({
+              ...context.repo, issue_number: context.issue.number,
+              labels: [passed ? 'dor-ready' : 'dor-incomplete'],
+            });

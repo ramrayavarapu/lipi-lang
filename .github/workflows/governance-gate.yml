@@ -13,6 +13,12 @@ jobs:
       pull-requests: read
       issues: read
     steps:
+      - name: Checkout this repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        # Needed so governance-policy.solo.json exists on disk --
+        # this workflow otherwise only touches GitHub API data and the
+        # framework checkout, so it didn't need this step before.
+
       - name: Checkout Agentic Engineering Framework
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -47,3 +53,4 @@ jobs:
           approvals: ${{ steps.approvals.outputs.approvals }}
           dor-passed: ${{ steps.dor.outputs.passed || 'false' }}
           labels: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          policy-file: ${{ github.workspace }}/.github/governance-policy.solo.json
